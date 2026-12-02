@@ -1,0 +1,13 @@
+{
+  "name": "mao-na-roda",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Mão na Roda: plataforma de trabalho acessível (site estático + Supabase)",
+  "scripts": {
+    "build": "node scripts/build-config.mjs",
+    "dev": "node scripts/build-config.mjs && node scripts/dev-server.mjs",
+    "check": "node scripts/check-contract.mjs",
+    "test": "node scripts/check-contract.mjs && node scripts/audit-static.mjs && python3 tests/e2e.py && python3 tests/audit.py"
+  }
+}

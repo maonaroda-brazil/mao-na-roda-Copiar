@@ -1,0 +1,156 @@
+{
+ "results": [
+  [
+   1,
+   "Criar conta (e-mail + senha + termos, sem SMS)",
+   "PASSOU",
+   ""
+  ],
+  [
+   2,
+   "Sair e entrar de novo (mesma conta; senha errada e e-mail repetido recusados)",
+   "PASSOU",
+   ""
+  ],
+  [
+   3,
+   "Fechar o navegador e recuperar a sessão",
+   "PASSOU",
+   ""
+  ],
+  [
+   4,
+   "Cadastrar trabalhador (7 passos, salvo no banco)",
+   "PASSOU",
+   ""
+  ],
+  [
+   5,
+   "Editar trabalhador (continua 1 cadastro) e pausar/reativar",
+   "PASSOU",
+   ""
+  ],
+  [
+   6,
+   "Ver o trabalhador em OUTRO navegador (visitante) sem telefone exposto",
+   "PASSOU",
+   ""
+  ],
+  [
+   7,
+   "Publicar oportunidade (Quero contratar)",
+   "PASSOU",
+   ""
+  ],
+  [
+   8,
+   "Achar a oportunidade em Procurar trabalho (com filtros)",
+   "PASSOU",
+   ""
+  ],
+  [
+   9,
+   "Mostrar interesse (persistido, sem duplicar)",
+   "PASSOU",
+   ""
+  ],
+  [
+   10,
+   "Contratante vê o interessado na própria conta",
+   "PASSOU",
+   ""
+  ],
+  [
+   11,
+   "Abrir contato seguro (WhatsApp) — trabalhador e interessado",
+   "PASSOU",
+   ""
+  ],
+  [
+   12,
+   "Encerrar a oportunidade",
+   "PASSOU",
+   ""
+  ],
+  [
+   13,
+   "Oportunidade encerrada some para todos",
+   "PASSOU",
+   ""
+  ],
+  [
+   14,
+   "Permissões entre usuários diferentes",
+   "PASSOU",
+   ""
+  ],
+  [
+   15,
+   "Acesso não autorizado (visitante, usuário comum, administrador, bloqueado)",
+   "PASSOU",
+   ""
+  ],
+  [
+   16,
+   "Administrador: conta única do dono, painel e números",
+   "PASSOU",
+   ""
+  ],
+  [
+   17,
+   "Usuário comum e visitante NÃO acessam o painel (nem digitando o endereço, nem pela API)",
+   "PASSOU",
+   ""
+  ],
+  [
+   18,
+   "Admin consulta usuários, busca e vê perfil + publicações",
+   "PASSOU",
+   ""
+  ],
+  [
+   19,
+   "Admin oculta, reativa e exclui publicações (registro preservado)",
+   "PASSOU",
+   ""
+  ],
+  [
+   20,
+   "Admin suspende, bloqueia e reativa contas (e a conta do admin é protegida)",
+   "PASSOU",
+   ""
+  ],
+  [
+   21,
+   "Denúncias: usuário denuncia, vai para a fila e o admin age",
+   "PASSOU",
+   ""
+  ],
+  [
+   22,
+   "Histórico administrativo: ações registradas com data, admin e ação; não editável",
+   "PASSOU",
+   ""
+  ],
+  [
+   23,
+   "Persistência: dados e sessão do admin sobrevivem a novo navegador",
+   "PASSOU",
+   ""
+  ],
+  [
+   24,
+   "Sem SMS em nenhuma etapa; trocar senha; WhatsApp ausente é tratado",
+   "PASSOU",
+   ""
+  ],
+  [
+   25,
+   "Recuperar senha: pedido por e-mail e criação de nova senha pelo link",
+   "PASSOU",
+   ""
+  ]
+ ],
+ "console_errors": [],
+ "ambiente": "SIMULAÇÃO (não é o Supabase real)"
+}
