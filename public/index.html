@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#F3E7D0">
 <title>Mão na Roda</title>
 <meta name="description" content="Encontre trabalho ou alguém para trabalhar. Simples para todo mundo.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect width='48' height='48' rx='14' fill='%23159957'/%3E%3Ccircle cx='24' cy='24' r='12' fill='none' stroke='%23FFC83D' stroke-width='5'/%3E%3Ccircle cx='24' cy='24' r='3.5' fill='%23FFC83D'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Crect%20width='100'%20height='100'%20rx='26'%20fill='%230F7A44'/%3E%3Cg%20transform='rotate%28-45%2050%2050%29'%3E%3Crect%20x='46'%20y='30'%20width='8'%20height='56'%20rx='4'%20fill='%23FFFFFF'/%3E%3Crect%20x='30'%20y='14'%20width='40'%20height='19'%20rx='4'%20fill='%23FFFFFF'/%3E%3C/g%3E%3Cg%20transform='rotate%2845%2050%2050%29'%3E%3Crect%20x='44'%20y='36'%20width='12'%20height='50'%20rx='6'%20fill='%23FFC83D'/%3E%3Ccircle%20cx='50'%20cy='30'%20r='16'%20fill='%23FFC83D'/%3E%3Crect%20x='44'%20y='36'%20width='12'%20height='20'%20fill='%23FFC83D'/%3E%3Crect%20x='42.5'%20y='10'%20width='15'%20height='19'%20fill='%230F7A44'/%3E%3C/g%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@600;800;900&display=swap">
 <link rel="stylesheet" href="/css/base.css">
 <link rel="stylesheet" href="/css/app.css">
@@ -19,10 +19,11 @@
 <div class="wrap">
   <header>
     <a class="logo" href="/" aria-label="Mão na Roda, ir para o início">
-      <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="#159957"/><circle cx="24" cy="24" r="12" fill="none" stroke="#FFC83D" stroke-width="5"/><circle cx="24" cy="24" r="3.5" fill="#FFC83D"/><path d="M24 12v8M24 28v8M12 24h8M28 24h8" stroke="#FFC83D" stroke-width="3" stroke-linecap="round"/></svg>
+      <svg width="48" height="48" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="26" fill="#0F7A44"/><g transform="rotate(-45 50 50)"><rect x="46" y="30" width="8" height="56" rx="4" fill="#FFFFFF"/><rect x="30" y="14" width="40" height="19" rx="4" fill="#FFFFFF"/></g><g transform="rotate(45 50 50)"><rect x="44" y="36" width="12" height="50" rx="6" fill="#FFC83D"/><circle cx="50" cy="30" r="16" fill="#FFC83D"/><rect x="44" y="36" width="12" height="20" fill="#FFC83D"/><rect x="42.5" y="10" width="15" height="19" fill="#0F7A44"/></g></svg>
       Mão na Roda</a>
     <div id="topo-acoes"></div>
   </header>
+  <div id="alerta-golpe" class="alerta-golpe" role="note" hidden><p>⚠️ <b>Não é preciso pagar para garantir um emprego.</b> Cuidado com golpes. <a class="textlink" href="/seguranca">Saiba mais</a></p><button type="button" class="btn btn-line" id="alerta-ok">Entendi</button></div>
   <main id="conteudo" tabindex="-1"><p class="note" role="status">Carregando...</p></main>
   <footer class="rodape"><a class="textlink" href="/seguranca">⚠️ Cuidado com golpes</a> · <button type="button" class="textlink" id="btn-letras" aria-pressed="false">Letras maiores</button> · <a class="textlink" href="/termos">Termos de uso</a> · <a class="textlink" href="/privacidade">Política de privacidade</a></footer>
 </div>

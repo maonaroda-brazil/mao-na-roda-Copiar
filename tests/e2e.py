@@ -414,6 +414,11 @@ try:
         assert pv.evaluate("document.documentElement.classList.contains('letras')")
         go(pv, '/oportunidades'); settle(pv, 500); assert pv.evaluate("document.documentElement.classList.contains('letras')"), 'a escolha fica salva'
         pv.get_by_role('button', name='Letras normais').click(); settle(pv, 200); assert not pv.evaluate("document.documentElement.classList.contains('letras')")
+        pn = page_of(new_ctx(b), 'alerta'); go(pn, '/'); settle(pn, 400); assert not pn.locator('#alerta-golpe').is_visible(), 'não aparece na página inicial'
+        go(pn, '/oportunidades'); settle(pn, 500); assert pn.locator('#alerta-golpe').is_visible() and 'Não é preciso pagar para garantir um emprego' in pn.inner_text('#alerta-golpe')
+        pn.get_by_role('button', name='Entendi').click(); settle(pn, 200); assert not pn.locator('#alerta-golpe').is_visible()
+        go(pn, '/trabalhadores'); settle(pn, 500); assert not pn.locator('#alerta-golpe').is_visible(), 'continua escondido nesta visita'
+        pn2 = page_of(new_ctx(b), 'alerta2'); go(pn2, '/trabalhadores/' + S['W']); settle(pn2, 500); assert pn2.locator('#alerta-golpe').is_visible(), 'aparece de novo em outra visita'
         go(pv, '/trabalhadores/' + S['W']); settle(pv, 600); pv.get_by_role('link', name='Ver dicas de segurança').click(); settle(pv, 400); assert path(pv) == '/seguranca'
     b.close()
 finally:

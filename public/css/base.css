@@ -100,3 +100,4 @@ audio{width:100%;margin-top:10px}
 html.letras body{zoom:1.2}
 button.textlink{background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline;color:inherit}
 .prose ul,.prose ol{margin:8px 0;padding-left:24px}.prose li{margin:6px 0}
+.alerta-golpe{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:0 0 14px;padding:12px 16px;border:2px solid #B45309;border-radius:16px;background:#FFF3D6;font-weight:700;font-size:17px}.alerta-golpe[hidden]{display:none}.alerta-golpe p{margin:0;flex:1 1 260px}.alerta-golpe .btn{min-height:44px;padding:6px 18px;font-size:17px}
