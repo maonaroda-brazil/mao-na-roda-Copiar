@@ -1,18 +1,19 @@
 // MINHA ÁREA: tudo da pessoa numa conta só (trabalhador e contratante).
 import { html } from '../lib/dom.js';
-import { pageHead, loading, empty, chips, rows, badge, btn, field, choose, radios, errBox, submit, availText, audioPlayer, oppRows } from '../ui/components.js';
+import { pageHead, loading, empty, chips, rows, badge, btn, field, choose, radios, errBox, submit, availText, audioPlayer, oppRows, avatar, area } from '../ui/components.js';
 import { state, signOut, setSession, refreshProfile, clearDraft } from '../state.js';
 import { CITIES, AVAILABILITY, STATUS_LABEL, TYPE_LABEL } from '../data/catalog.js';
 import { getMyWorker, setWorkerStatus, deleteWorker, updateWorker } from '../services/workers.js';
-import { myOpportunities, getMyOpportunity, setOpportunityStatus, getPublicOpportunity } from '../services/opportunities.js';
+import { myOpportunities, getMyOpportunity, setOpportunityStatus, getPublicOpportunity, updateOpportunity } from '../services/opportunities.js';
 import { myInterests, withdrawInterest, listInterested, getInterestedContact, setInterestStatus, countInterestsFor } from '../services/interests.js';
 import { updateMyProfile, deleteMyAccount, saveWhatsApp } from '../services/profile.js';
-import { removeAllMine, removeByUrl } from '../services/storage.js';
-import { loadWorkerIntoDraft } from './worker-flow.js';
+import { removeAllMine, removeByUrl, uploadFile } from '../services/storage.js';
+import { loadWorkerIntoDraft, shrinkImage } from './worker-flow.js';
 import { openWhatsApp } from '../ui/components.js';
 import { changePassword } from '../services/auth.js';
-import { fmtDate, maskPhone, fmtPeriod, fmtMoney, todayISO } from '../lib/format.js';
+import { fmtDate, maskPhone, fmtPeriod, fmtMoney, todayISO, parseMoney } from '../lib/format.js';
 import { fail, toast } from '../router.js';
+import { PAY_TYPES } from '../data/catalog.js';
 
 const A = '/minha-area';
 const tile = (href, title, text) => html`<a class="tile" href="${href}"><strong>${title}</strong><span>${text}</span></a>`;
@@ -59,10 +60,17 @@ export function data(ctx) {
 
 // ---- Meu perfil de trabalhador ----
 export async function worker(ctx) {
-  let w = null, confirming = false;
+  let w = null, confirming = false, pending = null, pendingUrl = '';
+  const photoBox = () => html`<div class="box"><h2>Foto de perfil</h2>
+    <p>${avatar(pending ? pendingUrl : w.photo_url, state.profile?.name)}</p>
+    <p class="note">Sua foto ajuda outras pessoas a reconhecerem você. Opcional.</p>
+    ${pending ? html`<div class="act">${btn({ label: 'Salvar foto', act: 'photo-save' })}${btn({ label: 'Cancelar', act: 'photo-cancel', kind: 'btn-line' })}</div>` : html`
+    <div class="fld"><label class="btn btn-line big" for="f-photo2">${w.photo_url ? 'Trocar foto' : '+ Adicionar foto'}</label><input class="vh" type="file" id="f-photo2" name="photo2" accept="image/*"></div>
+    ${w.photo_url ? btn({ label: 'Tirar minha foto', act: 'photo-del', kind: 'btn-line' }) : ''}`}</div>`;
   const view = () => !w ? html`<div class="page">${pageHead({ back: A, title: 'Meu perfil de trabalhador' })}${empty('Você ainda não tem perfil de trabalhador.', btn({ label: 'Cadastrar meu trabalho', href: '/quero-trabalhar' }))}</div>` : html`
     <div class="page">${pageHead({ back: A, title: 'Meu perfil de trabalhador' })}
-    <div class="box">${w.photo_url ? html`<p><img class="av" src="${w.photo_url}" alt="Sua foto"></p>` : ''}
+    ${photoBox()}
+    <div class="box">
       <p>${badge(w.status)}</p>
       ${rows([['Nome', state.profile?.name], ['Área', w.category], ['Serviços', chips(w.services)], ['Cidade', w.city + (w.neighborhood ? ' — ' + w.neighborhood : '') + ((w.available_cities || []).length ? ' (também em ' + w.available_cities.join(', ') + ')' : '')], ['Disponibilidade', availText(w)], ['Sobre o trabalho', w.description]])}
       ${audioPlayer(w.audio_url)}
@@ -73,6 +81,25 @@ export async function worker(ctx) {
       ${btn({ label: 'Excluir meu perfil', act: 'delete-ask', kind: 'btn-line' })}</div>`}</div>`;
   ctx.render(loading());
   w = await getMyWorker(state.user.id);
+  const clearPending = () => { if (pendingUrl) URL.revokeObjectURL(pendingUrl); pending = null; pendingUrl = ''; };
+  ctx.changes.photo2 = async (el) => {
+    const f = el.files && el.files[0]; if (!f) return;
+    try { const b = await shrinkImage(f); clearPending(); pending = b; pendingUrl = URL.createObjectURL(b); ctx.render(view()); }
+    catch (e) { toast(String(e.message || e).replace(/^MNR:\s*/, ''), 'err'); }
+  };
+  ctx.actions['photo-cancel'] = () => { clearPending(); ctx.render(view()); };
+  ctx.actions['photo-save'] = async () => {
+    const url = await uploadFile('worker-photos', state.user.id, pending);
+    try { await updateWorker(w.id, { photo_url: url, photo_consent: true }); }
+    catch (e) { await removeByUrl('worker-photos', url).catch(() => {}); throw e; }
+    if (w.photo_url) await removeByUrl('worker-photos', w.photo_url).catch(() => {});
+    clearPending(); w = await getMyWorker(state.user.id); toast('Foto salva.', 'ok'); ctx.render(view());
+  };
+  ctx.actions['photo-del'] = async () => {
+    const old = w.photo_url; await updateWorker(w.id, { photo_url: null, photo_consent: false });
+    if (old) await removeByUrl('worker-photos', old).catch(() => {});
+    w = await getMyWorker(state.user.id); toast('Foto removida.', 'ok'); ctx.render(view());
+  };
   ctx.actions.edit = () => { loadWorkerIntoDraft(w, state.profile); ctx.nav('/quero-trabalhar/servicos'); };
   ctx.actions.pause = async () => { await setWorkerStatus(w.id, 'pausado'); w = await getMyWorker(state.user.id); toast('Perfil pausado.', 'ok'); ctx.render(view()); };
   ctx.actions.resume = async () => { await setWorkerStatus(w.id, 'disponivel'); w = await getMyWorker(state.user.id); toast('Perfil reativado.', 'ok'); ctx.render(view()); };
@@ -115,6 +142,7 @@ export async function opportunities(ctx) {
     <p>${o.city} · ${fmtPeriod(o)}</p><p><b>${counts[o.id] || 0}</b> pessoa(s) interessada(s)</p>
     ${confirming === o.id ? html`<p><b>Encerrar esta oportunidade?</b> Ela deixa de aparecer para todos.</p><div class="act">${btn({ label: 'Sim, encerrar', act: 'close-yes', attrs: `data-id="${o.id}"` })}${btn({ label: 'Não, voltar', act: 'close-no', kind: 'btn-line' })}</div>` : html`
     <div class="act"><a class="btn btn-g big" href="${A}/oportunidades/${o.id}">Ver interessados</a>
+      ${['aberta', 'pausada'].includes(o.status) ? html`<a class="btn btn-line big" href="${A}/oportunidades/${o.id}/editar">Editar</a>` : ''}
       ${o.status === 'aberta' ? btn({ label: 'Pausar', act: 'pause', kind: 'btn-line', attrs: `data-id="${o.id}"` }) : o.status === 'pausada' ? btn({ label: 'Reativar', act: 'resume', kind: 'btn-line', attrs: `data-id="${o.id}"` }) : ''}
       ${['aberta', 'pausada'].includes(o.status) ? btn({ label: 'Encerrar', act: 'close-ask', kind: 'btn-line', attrs: `data-id="${o.id}"` }) : ''}</div>`}</li>`;
   const view = () => html`<div class="page">${pageHead({ back: A, title: 'Minhas oportunidades' })}
@@ -199,5 +227,42 @@ export function password(ctx) {
     if (fd.get('pw1') !== fd.get('pw2')) return fail(new Error('MNR: As duas senhas precisam ser iguais.'), form);
     await changePassword(String(fd.get('pw1')));
     toast('Senha alterada.', 'ok'); ctx.nav(A);
+  };
+}
+
+// ---- Editar uma oportunidade já publicada ----
+export async function editOpportunity(ctx) {
+  const id = ctx.params.id;
+  ctx.render(loading());
+  const o = await getMyOpportunity(id, state.user.id);
+  if (!o || !['aberta', 'pausada'].includes(o.status)) return ctx.render(html`<div class="page">${pageHead({ back: A + '/oportunidades', title: 'Oportunidade não encontrada', sub: 'Só dá para editar oportunidades abertas ou pausadas.' })}</div>`);
+  const when = o.date || o.period_start ? 'data' : 'imediato';
+  ctx.render(html`<div class="page">${pageHead({ back: A + '/oportunidades', title: 'Editar oportunidade', sub: o.title })}
+    <form class="form" data-form="editopp" novalidate>
+      ${field({ name: 'contact_name', label: 'Nome que aparece na vaga', value: o.contact_name || '', placeholder: 'Seu nome, da empresa ou da instituição' })}
+      ${area({ name: 'description', label: 'O que a pessoa vai fazer?', value: o.description || '' })}
+      ${field({ name: 'location', label: 'Bairro ou região (se quiser)', value: o.location || '' })}
+      ${radios({ name: 'when', legend: 'Para quando?', options: [['data', 'Escolher uma data'], ['imediato', 'De imediato']], value: when })}
+      <div data-only-if="when=data">${field({ name: 'date', label: 'Data', type: 'date', value: o.date || o.period_start || '', attrs: `min="${todayISO()}"` })}</div>
+      ${radios({ name: 'payType', legend: 'Forma de pagamento', options: PAY_TYPES, value: o.payment_type })}
+      ${field({ name: 'amount', label: 'Valor em reais (ou escreva "A combinar")', value: o.payment_amount != null ? String(o.payment_amount).replace('.', ',') : '', attrs: 'inputmode="text" autocomplete="off"' })}
+      ${errBox()}<div class="act">${submit('Salvar alterações')}</div></form></div>`, { title: 'Editar oportunidade' });
+  ctx.forms.editopp = async (fd, form) => {
+    const w = fd.get('when'), date = w === 'data' ? (fd.get('date') || '') : '';
+    let pt = fd.get('payType'), raw = String(fd.get('amount') || '').trim();
+    if (/combinar/i.test(raw)) { pt = 'a_combinar'; raw = ''; }
+    if (!w) return fail(new Error('MNR: Escolha uma data ou "De imediato".'), form);
+    if (w === 'data' && !date) return fail(new Error('MNR: Escolha a data.'), form);
+    if (w === 'data' && date !== (o.date || o.period_start) && date < todayISO()) return fail(new Error('MNR: A data não pode ser no passado.'), form);
+    if (!pt) return fail(new Error('MNR: Escolha a forma de pagamento.'), form);
+    if (pt !== 'a_combinar' && !raw) return fail(new Error('MNR: Digite o valor ou escolha "A combinar".'), form);
+    const n = raw ? parseMoney(raw) : null;
+    if (raw && (!Number.isFinite(n) || n < 0)) return fail(new Error('MNR: Digite o valor só com números. Exemplo: 150'), form);
+    const description = String(fd.get('description') || '').trim();
+    if (!description && !o.description_audio_url) return fail(new Error('MNR: Escreva sobre o trabalho.'), form);
+    const long = ['temporario', 'fixo'].includes(o.type);
+    await updateOpportunity(id, { contact_name: String(fd.get('contact_name') || '').trim() || null, description: description || null, location: String(fd.get('location') || '').trim() || null,
+      date: date || null, period_start: long && date ? date : (long ? null : o.period_start), payment_type: pt, payment_amount: pt === 'a_combinar' ? null : n });
+    toast('Oportunidade atualizada.', 'ok'); ctx.nav(A + '/oportunidades');
   };
 }

@@ -45,7 +45,7 @@ export function loadSchema(root) {
     for (const m of sql.matchAll(/alter table public\.(\w+) drop constraint (\w+?)_(\w+)_key/gi)) if (schema.tables[m[1]]?.cols[m[3]]) schema.tables[m[1]].cols[m[3]].unique = false;
     for (const m of sql.matchAll(/create unique index \w+ on public\.(\w+) \((\w+)\)/gi)) if (schema.tables[m[1]]?.cols[m[2]]) schema.tables[m[1]].cols[m[2]].unique = true;
     for (const m of sql.matchAll(/drop view public\.(\w+);/gi)) delete schema.views[m[1]];
-    for (const m of sql.matchAll(/create view public\.(\w+)[^]*?as\s+select([\s\S]*?)\n\s*from\b/gi)) {
+    for (const m of sql.matchAll(/create (?:or replace )?view public\.(\w+)[^]*?as\s+select([\s\S]*?)\n\s*from\b/gi)) {
       schema.views[m[1]] = splitTop(m[2]).map((it) => {
         const a = it.match(/\bas\s+(\w+)\s*$/i); if (a) return a[1];
         return it.trim().split('.').pop().trim();

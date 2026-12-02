@@ -84,6 +84,7 @@ export class Engine {
       case 'admin_roles': return row.user_id === uid || adm;
       case 'consents': return row.user_id === uid || adm;
       case 'contact_logs': case 'admin_actions': return adm;
+      case 'recommendations': return row.recommender_user_id === uid || adm;
       case 'interests': return row.user_id === uid || adm || this.ownsOpp(row.opportunity_id, uid);
     }
     return false;
@@ -92,7 +93,7 @@ export class Engine {
   canWrite(table, kind, row, uid, newRow) {
     if (!uid) return false;
     const adm = this.isAdmin(uid);
-    if (['admin_roles', 'consents', 'contact_logs', 'admin_actions'].includes(table)) return false;
+    if (['admin_roles', 'consents', 'contact_logs', 'admin_actions', 'recommendations'].includes(table)) return false;
     switch (table) {
       case 'profiles': return kind === 'update' && (row.id === uid || adm);
       case 'workers':
@@ -138,11 +139,14 @@ export class Engine {
     if (name === 'public_workers') return this.t.workers.filter((w) => w.status === 'disponivel' && w.contact_consent && this.active(w.user_id)).map((w) => ({
       id: w.id, name: this.prof(w.user_id).name, category: w.category, services: w.services, description: w.description, city: w.city, neighborhood: w.neighborhood,
       available_cities: w.available_cities, all_cities: [...w.available_cities, w.city], availability: w.availability, availability_note: w.availability_note,
-      availability_date: w.availability_date, photo_url: w.photo_consent ? w.photo_url : null, audio_url: w.audio_url, created_at: w.created_at }));
-    return this.t.opportunities.filter((o) => o.status === 'aberta' && this.active(o.creator_user_id)).map((o) => ({
+      availability_date: w.availability_date, photo_url: w.photo_consent ? w.photo_url : null, audio_url: w.audio_url, created_at: w.created_at,
+      recommendation_count: this.t.recommendations.filter((r) => r.worker_id === w.id).length,
+      reputation: (() => { const n = this.t.recommendations.filter((r) => r.worker_id === w.id).length; return n >= 10 ? 'muito_indicado' : n >= 3 ? 'indicado' : 'novo'; })() }));
+    const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+    return this.t.opportunities.filter((o) => o.status === 'aberta' && this.active(o.creator_user_id) && !((o.period_end || o.date) && (o.period_end || o.date) < hoje)).map((o) => ({
       id: o.id, title: o.title, role: o.role, type: o.type, category: o.category, description: o.description, description_audio_url: o.description_audio_url,
       city: o.city, location: o.location, date: o.date, start_time: o.start_time, end_time: o.end_time, period_start: o.period_start, period_end: o.period_end,
-      payment_amount: o.payment_amount, payment_type: o.payment_type, status: o.status, created_at: o.created_at, creator_name: this.prof(o.creator_user_id).name }));
+      payment_amount: o.payment_amount, payment_type: o.payment_type, status: o.status, created_at: o.created_at, creator_name: (o.contact_name && String(o.contact_name).trim()) || this.prof(o.creator_user_id).name }));
   }
   // ---------- consultas ----------
   match(row, f) {
@@ -229,6 +233,18 @@ export class Engine {
     if (given !== need) return err(`Could not find the function public.${name}(${given}) in the schema cache`, 'PGRST202');
     const adm = this.isAdmin(uid);
     const contact = (kind, ref, target, phoneOf) => { this.t.contact_logs.push({ id: randomUUID(), requester_user_id: uid, target_user_id: target, kind, ref_id: ref, created_at: new Date().toISOString() }); return { data: phoneOf, error: null }; };
+    if (name === 'recommend_worker') {
+      if (!uid || !this.active(uid)) return MNR('Entre na sua conta para indicar.');
+      const w = this.t.workers.find((x) => x.id === args.p_worker_id && x.status === 'disponivel' && x.contact_consent && this.active(x.user_id));
+      if (!w) return MNR('Este profissional não está disponível.');
+      if (w.user_id === uid) return MNR('Você não pode indicar a si mesmo.');
+      if (this.t.recommendations.some((r) => r.worker_id === w.id && r.recommender_user_id === uid)) return { data: null, error: { message: 'MNR: Você já indicou este profissional.', code: '23505' } };
+      this.t.recommendations.push({ id: randomUUID(), recommender_user_id: uid, worker_id: w.id, created_at: new Date().toISOString() });
+      return { data: this.t.recommendations.filter((r) => r.worker_id === w.id).length, error: null };
+    }
+    if (name === 'recommendation_state') {
+      return { data: { recommended: this.t.recommendations.some((r) => r.worker_id === args.p_worker_id && r.recommender_user_id === uid), own: this.t.workers.some((x) => x.id === args.p_worker_id && x.user_id === uid) }, error: null };
+    }
     if (name === 'accept_terms') {
       if (!uid) return MNR('Entre na sua conta.');
       if (!args.p_name || !args.p_name.trim()) return MNR('Escreva seu nome.');

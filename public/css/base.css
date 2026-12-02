@@ -89,5 +89,14 @@ label.btn:focus-within{outline:4px solid var(--ink);outline-offset:3px}
 .badge::before{content:"●";color:var(--g)}
 .badge.o{border-color:var(--ink);background:#fff}.badge.o::before{content:"◐";color:var(--ink)}
 .av{width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid var(--line)}
+.av.sm{width:60px;height:60px;border-width:2px;flex:none}
+.avd{display:inline-flex;align-items:center;justify-content:center;background:var(--gt);color:var(--g)}.avd svg{width:62%;height:62%}
+.wh{display:flex;gap:14px;align-items:center}.wh h2{margin:0}
+.rep{font-weight:800;margin:6px 0}
+.badge.now{border-color:#b45309;background:#fff3d6}.badge.now::before{content:none}
 audio{width:100%;margin-top:10px}
 .opts .opt{text-decoration:none}
+
+html.letras body{zoom:1.2}
+button.textlink{background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline;color:inherit}
+.prose ul,.prose ol{margin:8px 0;padding-left:24px}.prose li{margin:6px 0}

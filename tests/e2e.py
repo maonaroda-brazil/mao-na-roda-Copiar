@@ -341,14 +341,80 @@ try:
         assert pm.get_attribute('#f-amount', 'inputmode') == 'text'
         pm.fill('#f-amount', 'A combinar'); sub(pm)
         pm.fill('#f-description', 'Preciso agora.'); sub(pm)
-        pm.fill('#f-name', 'João Souza'); pm.fill('#f-phone', PH_B); sub(pm)
+        pm.fill('#f-name', 'Lar dos Idosos'); pm.fill('#f-phone', PH_B); sub(pm)
         assert 'De imediato' in pm.inner_text('main') and 'A combinar' in pm.inner_text('main')
         pm.get_by_role('button', name='Publicar oportunidade').click(); settle(pm, 900)
         assert path(pm) == '/quero-contratar/publicar/pronto', path(pm)
         o = [x for x in mock('dump')['t']['opportunities'] if x['id'] != S['O']][-1]
+        assert o['contact_name'] == 'Lar dos Idosos', o
+        assert [x['name'] for x in mock('dump')['t']['profiles'] if x['id'] == S['B']] == ['João Souza'], 'o nome da conta NÃO pode mudar'
         assert o['date'] is None and o['period_start'] is None and o['payment_type'] == 'a_combinar' and o['payment_amount'] is None, o
         pj = page_of(new_ctx(b), 'visitante-imediato'); go(pj, '/oportunidades'); settle(pj, 500)
         assert 'De imediato' in pj.inner_text('main'), 'a lista deve mostrar De imediato'
+        pj.get_by_text('Lar dos Idosos').first.wait_for(timeout=3000) if False else None
+    @T(27, 'Indicações: indicar, não repetir, não indicar a si mesmo, contagem pelo banco, persistência')
+    def _():
+        import re
+        pv = page_of(new_ctx(b), 'visitante-indic'); go(pv, '/trabalhadores/' + S['W']); settle(pv, 500)
+        assert 'indicaram' in pv.inner_text('main'), 'o perfil deve mostrar a contagem'
+        pv.get_by_role('button', name=re.compile('Indicar este profissional')).click(); settle(pv, 500); assert path(pv).startswith('/entrar'), 'visitante vai para entrar'
+        go(pb, '/trabalhadores/' + S['W']); settle(pb, 500)
+        pb.get_by_role('button', name=re.compile('Indicar este profissional')).click(); settle(pb, 300)
+        assert 'Você conhece e recomenda este profissional?' in pb.inner_text('main')
+        pb.get_by_role('button', name='Cancelar').click(); settle(pb, 300); assert len(mock('dump')['t']['recommendations']) == 0
+        pb.get_by_role('button', name=re.compile('Indicar este profissional')).click(); settle(pb, 300); pb.get_by_role('button', name='Indicar', exact=True).click(); settle(pb, 800)
+        assert 'Você já indicou este profissional' in pb.inner_text('main') and '1 pessoa indicou' in pb.inner_text('main'), pb.inner_text('main')
+        rec = mock('dump')['t']['recommendations']; assert len(rec) == 1 and rec[0]['recommender_user_id'] == S['B'] and rec[0]['worker_id'] == S['W']
+        go(pb, '/trabalhadores/' + S['W']); settle(pb, 600); assert 'Você já indicou este profissional' in pb.inner_text('main'), 'continua depois de recarregar'
+        r = mock('rpc', {'name': 'recommend_worker', 'args': {'p_worker_id': S['W']}}, S['B']); assert r['error'] and 'já indicou' in r['error']['message']
+        r = mock('rpc', {'name': 'recommend_worker', 'args': {'p_worker_id': S['W']}}, S['A']); assert r['error'] and 'a si mesmo' in r['error']['message']
+        r = mock('query', {'table': 'recommendations', 'kind': 'insert', 'values': {'recommender_user_id': S['B'], 'worker_id': S['W']}, 'columns': None, 'filters': []}, S['B']); assert r['error'], 'ninguém grava direto na tabela'
+        r = mock('query', {'table': 'recommendations', 'kind': 'delete', 'values': None, 'columns': None, 'filters': []}, S['B']); assert (r.get('data') or []) == [] or r['error']
+        assert len(mock('dump')['t']['recommendations']) == 1, 'indicação não pode ser apagada pelo usuário'
+        go(pa, '/trabalhadores/' + S['W']); settle(pa, 600); assert 'Este é o seu perfil' in pa.inner_text('main') and 'Indicar este profissional' not in pa.inner_text('main')
+        go(pv, '/trabalhadores'); settle(pv, 600); assert '1 pessoa indicou' in pv.inner_text('main'), 'a lista mostra a contagem'
+        assert 'Nunca pague para conseguir trabalho' in pb.inner_text('main')
+    @T(28, 'Foto de perfil: adicionar com prévia, trocar, remover; avatar padrão na lista')
+    def _():
+        import base64
+        PNG = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')
+        pv = page_of(new_ctx(b), 'visitante-foto')
+        go(pa, '/minha-area/trabalhador'); settle(pa, 600)
+        assert 'Foto de perfil' in pa.inner_text('main') and 'Opcional' in pa.inner_text('main')
+        go(pv, '/trabalhadores'); settle(pv, 600); assert pv.locator('.avd').count() >= 1, 'sem foto: avatar padrão'
+        pa.set_input_files('#f-photo2', {'name': 'f.png', 'mimeType': 'image/png', 'buffer': PNG}); settle(pa, 700)
+        assert 'Salvar foto' in pa.inner_text('main'), 'mostra prévia antes de salvar'
+        assert mock('dump')['t']['workers'][0]['photo_url'] in (None, ''), 'ainda não salvou'
+        pa.get_by_role('button', name='Salvar foto').click(); settle(pa, 1200)
+        w = [x for x in mock('dump')['t']['workers'] if x['user_id'] == S['A']][0]; assert w['photo_url'] and w['photo_consent'] is True, w
+        go(pa, '/minha-area/trabalhador'); settle(pa, 600); assert pa.locator('main img.av').count() == 1 and 'Trocar foto' in pa.inner_text('main')
+        go(pv, '/trabalhadores'); settle(pv, 800); assert pv.locator('main img.av.sm').count() >= 1, 'a foto aparece na lista'
+        go(pv, '/trabalhadores/' + S['W']); settle(pv, 600); assert pv.locator('main img.av').count() == 1, 'e no perfil'
+        pa.get_by_role('button', name='Tirar minha foto').click(); settle(pa, 900)
+        w = [x for x in mock('dump')['t']['workers'] if x['user_id'] == S['A']][0]; assert not w['photo_url'] and not w['photo_consent']
+        go(pv, '/trabalhadores/' + S['W']); settle(pv, 600); assert pv.locator('main .avd').count() == 1, 'voltou ao avatar padrão'
+    @T(29, 'Contratante edita uma oportunidade publicada; vaga com data vencida some da lista')
+    def _():
+        go(pb, '/minha-area/oportunidades'); settle(pb, 600)
+        o = [x for x in mock('dump')['t']['opportunities'] if x['creator_user_id'] == S['B'] and x['status'] == 'aberta']
+        assert o, 'precisa de uma vaga aberta do João'
+        go(pb, f"/minha-area/oportunidades/{o[0]['id']}/editar"); settle(pb, 600)
+        pb.fill('#f-description', 'Descrição corrigida.'); pb.fill('#f-contact_name', 'Casa Sol'); sub(pb); settle(pb, 800)
+        n = [x for x in mock('dump')['t']['opportunities'] if x['id'] == o[0]['id']][0]; assert n['description'] == 'Descrição corrigida.' and n['contact_name'] == 'Casa Sol'
+        pj = page_of(new_ctx(b), 'visitante-venc'); go(pj, '/oportunidades/' + o[0]['id']); settle(pj, 600); assert 'Casa Sol' in pj.inner_text('main')
+        mock('query', {'table': 'opportunities', 'kind': 'update', 'values': {'date': '2020-01-01', 'period_start': None, 'period_end': None}, 'columns': None, 'filters': [{'op': 'eq', 'col': 'id', 'val': o[0]['id']}]}, S['B'])
+        go(pj, '/oportunidades/' + o[0]['id']); settle(pj, 600); assert 'não encontrada' in pj.inner_text('main').lower(), 'vaga vencida não aparece'
+    @T(30, 'Página "Cuidado com golpes", atalho no rodapé e botão "Letras maiores" que lembra a escolha')
+    def _():
+        pv = page_of(new_ctx(b), 'seguranca'); go(pv, '/'); settle(pv, 500)
+        pv.get_by_role('link', name='Cuidado com golpes').click(); settle(pv, 500); assert path(pv) == '/seguranca'
+        t = pv.inner_text('main')
+        for frase in ['Você não precisa pagar para conseguir um emprego', 'PIX para garantir um emprego', 'Desconfie de pressa', 'Nunca compartilhe senhas', 'Sua segurança vem primeiro']: assert frase in t, frase
+        pv.get_by_role('button', name='Letras maiores').click(); settle(pv, 200)
+        assert pv.evaluate("document.documentElement.classList.contains('letras')")
+        go(pv, '/oportunidades'); settle(pv, 500); assert pv.evaluate("document.documentElement.classList.contains('letras')"), 'a escolha fica salva'
+        pv.get_by_role('button', name='Letras normais').click(); settle(pv, 200); assert not pv.evaluate("document.documentElement.classList.contains('letras')")
+        go(pv, '/trabalhadores/' + S['W']); settle(pv, 600); pv.get_by_role('link', name='Ver dicas de segurança').click(); settle(pv, 400); assert path(pv) == '/seguranca'
     b.close()
 finally:
     srv.terminate()

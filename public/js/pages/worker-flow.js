@@ -35,7 +35,7 @@ function needCategory(ctx) {
   if (!catByName(d.category)) { ctx.nav('/quero-trabalhar', { replace: true }); return null; }
   return d;
 }
-async function shrinkImage(file) {
+export async function shrinkImage(file) {
   if (!/^image\//.test(file.type)) throw new Error('MNR: Escolha uma foto.');
   try {
     const bmp = await createImageBitmap(file);

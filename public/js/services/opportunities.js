@@ -22,3 +22,4 @@ export async function getMyOpportunity(id, uid) {
 }
 export async function setOpportunityStatus(id, status) { ok(await sb.from('opportunities').update({ status }).eq('id', id)); }
 export async function getOpportunityContact(id) { return ok(await sb.rpc('get_opportunity_contact', { p_opportunity_id: id })); }
+export async function updateOpportunity(id, patch) { ok(await sb.from('opportunities').update(patch).eq('id', id)); }

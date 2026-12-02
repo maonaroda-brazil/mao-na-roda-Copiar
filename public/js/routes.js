@@ -3,7 +3,7 @@
 import { add } from './router.js';
 import home from './pages/home.js';
 import { login, cadastrar, esqueci, novaSenha, aceitar } from './pages/auth.js';
-import { termos, privacidade } from './pages/legal.js';
+import { termos, privacidade, seguranca } from './pages/legal.js';
 import * as wf from './pages/worker-flow.js';
 import * as wk from './pages/workers.js';
 import * as hire from './pages/hire.js';
@@ -21,6 +21,7 @@ export function registerRoutes() {
   add('/aceitar', aceitar, { guard: 'user', noTerms: true });
   add('/termos', termos);
   add('/privacidade', privacidade);
+  add('/seguranca', seguranca);
 
   add('/quero-trabalhar', wf.categories);
   add('/quero-trabalhar/servicos', wf.services, { guard: 'active' });
@@ -58,6 +59,7 @@ export function registerRoutes() {
   add('/minha-area/disponibilidade', me.availability, { guard: 'active' });
   add('/minha-area/oportunidades', me.opportunities, { guard: 'user' });
   add('/minha-area/oportunidades/:id', me.interested, { guard: 'user' });
+  add('/minha-area/oportunidades/:id/editar', me.editOpportunity, { guard: 'user' });
   add('/minha-area/interesses', me.myInterestsPage, { guard: 'user' });
   add('/minha-area/excluir', me.deleteAccount, { guard: 'user' });
   add('/conta-excluida', me.deleted);

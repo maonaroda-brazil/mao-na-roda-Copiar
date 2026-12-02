@@ -47,12 +47,17 @@ export const catGrid = (act = 'pick-cat') => html`<ul class="grid">${CATEGORIES.
 // ---- cartões ----
 export const availText = (w) => w.availability === 'alguns_dias' ? 'Alguns dias' + (w.availability_note ? ': ' + w.availability_note : '')
   : w.availability === 'data_especifica' ? 'Somente em ' + fmtDate(w.availability_date) : AVAIL_LABEL[w.availability] || '';
+export const avatar = (url, name, cls = '') => url
+  ? html`<img class="av ${cls}" src="${url}" alt="Foto de ${name || 'trabalhador'}" loading="lazy">`
+  : html`<span class="av avd ${cls}" role="img" aria-label="Sem foto"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2" fill="currentColor"/><path d="M3.5 21c0-4.6 3.8-7.5 8.5-7.5s8.5 2.9 8.5 7.5z" fill="currentColor"/></svg></span>`;
+const REP = { indicado: 'Indicado', muito_indicado: 'Muito indicado' };
+export const repLine = (w) => { const n = w.recommendation_count || 0; return html`<p class="rep">👍 <b>${n}</b> ${n === 1 ? 'pessoa indicou' : 'pessoas indicaram'}${REP[w.reputation] ? html` <span class="badge">${REP[w.reputation]}</span>` : ''}</p>`; };
 export const workerCard = (w) => html`<li class="box pc">
-  <h2>${w.name || 'Trabalhador'}</h2>${chips([w.category, ...(w.services || [])])}
+  <div class="wh">${avatar(w.photo_url, w.name, 'sm')}<h2>${w.name || 'Trabalhador'}</h2></div>${chips([w.category, ...(w.services || [])])}${repLine(w)}
   <p>Cidade: <b>${w.city}${w.neighborhood ? ' — ' + w.neighborhood : ''}</b></p><p><span class="badge${w.availability === 'disponivel' ? '' : ' o'}">${availText(w)}</span></p>
   <a class="btn btn-line big" href="/trabalhadores/${w.id}">Ver perfil</a></li>`;
 export const oppCard = (o) => html`<li class="box pc">
-  <h2>${o.title}</h2><p><span class="badge">${TYPE_LABEL[o.type] || o.type}</span></p>
+  <h2>${o.title}</h2><p><span class="badge">${TYPE_LABEL[o.type] || o.type}</span>${!o.date && !o.period_start ? html` <span class="badge now">⚡ De imediato</span>` : ''}</p>
   <p>Local: <b>${o.city}</b></p><p>Data: <b>${fmtPeriod(o)}</b></p><p>Valor: <b>${fmtMoney(o.payment_amount, o.payment_type)}</b></p>
   <a class="btn btn-line big" href="/oportunidades/${o.id}">Ver oportunidade</a></li>`;
 export const oppRows = (o) => [
@@ -61,6 +66,7 @@ export const oppRows = (o) => [
   ['Valor', fmtMoney(o.payment_amount, o.payment_type)],
 ];
 export const rows = (list) => html`<dl class="rows">${list.filter((x) => x[1] != null && x[1] !== '').map((x) => html`<dt>${x[0]}</dt><dd>${x[1]}</dd>`)}</dl>`;
+export const scamNote = () => html`<p class="note">⚠️ Nunca pague para conseguir trabalho. Se pedirem dinheiro antes, toque em Denunciar. <a class="textlink" href="/seguranca">Ver dicas de segurança</a></p>`;
 export const audioPlayer = (url) => url ? html`<audio controls preload="none" src="${url}"></audio>` : '';
 
 // Abre o WhatsApp depois de buscar o número (a aba é aberta no clique para não ser bloqueada).

@@ -1,8 +1,9 @@
 // Trabalhadores disponíveis: lista com filtros reais e perfil público.
 import { html, raw } from '../lib/dom.js';
-import { pageHead, loading, empty, workerCard, chips, rows, availText, audioPlayer, btn, choose, submit, openWhatsApp } from '../ui/components.js';
+import { pageHead, loading, empty, workerCard, chips, rows, availText, audioPlayer, btn, choose, submit, openWhatsApp, avatar, repLine, scamNote } from '../ui/components.js';
+import { toast } from '../router.js';
 import { CATEGORIES, ALL_SERVICES, CITIES, AVAILABILITY } from '../data/catalog.js';
-import { listPublicWorkers, getPublicWorker, getWorkerContact } from '../services/workers.js';
+import { listPublicWorkers, getPublicWorker, getWorkerContact, recommendWorker, recommendationState } from '../services/workers.js';
 import { state } from '../state.js';
 
 export async function list(ctx) {
@@ -35,15 +36,31 @@ export async function profile(ctx) {
   ctx.render(loading());
   const w = await getPublicWorker(id);
   if (!w) return ctx.render(html`<div class="page">${pageHead({ back: '/trabalhadores', title: 'Perfil não encontrado', sub: 'Esta pessoa não está mais disponível.' })}${btn({ label: 'Ver trabalhadores disponíveis', href: '/trabalhadores' })}</div>`);
+  let st = { recommended: false, own: false }, confirming = false;
+  if (state.user) st = await recommendationState(id);
+  const needLogin = () => { ctx.nav('/entrar?next=' + encodeURIComponent(location.pathname)); return true; };
   ctx.actions.wa = () => {
-    if (!state.user) return ctx.nav('/entrar?next=' + encodeURIComponent(location.pathname));
+    if (!state.user) return needLogin();
     return openWhatsApp(() => getWorkerContact(id), `Olá ${w.name || ''}, vi seu perfil no Mão na Roda.`);
   };
-  ctx.render(html`<div class="page">${pageHead({ back: '/trabalhadores', title: w.name || 'Trabalhador' })}
+  ctx.actions['rec-ask'] = () => { if (!state.user) return needLogin(); confirming = true; ctx.render(view()); };
+  ctx.actions['rec-no'] = () => { confirming = false; ctx.render(view()); };
+  ctx.actions['rec-yes'] = async () => {
+    try { w.recommendation_count = await recommendWorker(id); st.recommended = true; toast('Indicação enviada. Obrigado!', 'ok'); }
+    catch (e) { if (e?.code === '23505') { st.recommended = true; toast('Você já indicou este profissional.', 'ok'); } else throw e; }
+    confirming = false; ctx.render(view());
+  };
+  const recBox = () => st.own ? html`<p class="note">Este é o seu perfil.</p>`
+    : st.recommended ? html`<p class="box"><b>✓ Você já indicou este profissional.</b></p>`
+    : confirming ? html`<div class="box"><p><b>Você conhece e recomenda este profissional?</b></p><div class="act">${btn({ label: 'Indicar', act: 'rec-yes' })}${btn({ label: 'Cancelar', act: 'rec-no', kind: 'btn-line' })}</div></div>`
+    : btn({ label: '👍 Indicar este profissional', act: 'rec-ask', kind: 'btn-g' });
+  const view = () => html`<div class="page">${pageHead({ back: '/trabalhadores', title: w.name || 'Trabalhador' })}
     <div class="form"><div class="box">
-      ${w.photo_url ? html`<p><img class="av" src="${w.photo_url}" alt="Foto de ${w.name || 'trabalhador'}"></p>` : ''}
+      <p>${avatar(w.photo_url, w.name)}</p>${repLine(w)}
       ${rows([['Área', w.category], ['Serviços', chips(w.services)], ['Cidade', w.city + (w.neighborhood ? ' — ' + w.neighborhood : '') + ((w.available_cities || []).length ? ' (também em ' + w.available_cities.join(', ') + ')' : '')], ['Disponibilidade', availText(w)], ['Sobre o trabalho', w.description]])}
       ${audioPlayer(w.audio_url)}</div>
+    ${recBox()}
     <div class="act">${btn({ label: 'Falar pelo WhatsApp', act: 'wa' })}${btn({ label: 'Denunciar', href: `/denunciar/worker/${id}`, kind: 'btn-line' })}</div>
-    ${state.user ? '' : html`<p class="note">Para falar com a pessoa, você precisa entrar na sua conta.</p>`}</div></div>`, { title: w.name || 'Perfil' });
+    ${scamNote()}${state.user ? '' : html`<p class="note">Para falar com a pessoa ou indicar, você precisa entrar na sua conta.</p>`}</div></div>`;
+  ctx.render(view(), { title: w.name || 'Perfil' });
 }

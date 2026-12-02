@@ -5,7 +5,7 @@ import { recorderBlock, bindRecorder } from '../ui/recorder.js';
 import { state, getDraft, patchDraft, clearDraft, files, refreshProfile } from '../state.js';
 import { CITIES, OPP_TYPES, TYPE_LABEL, PAY_TYPES, catById, catByName } from '../data/catalog.js';
 import { createOpportunity } from '../services/opportunities.js';
-import { updateMyProfile, saveWhatsApp } from '../services/profile.js';
+import { saveWhatsApp } from '../services/profile.js';
 import { uploadFile, removeByUrl } from '../services/storage.js';
 import { fail } from '../router.js';
 import { todayISO, parseMoney, maskPhone, fmtMoney, fmtDate, fmtTime } from '../lib/format.js';
@@ -140,13 +140,14 @@ export function contact(ctx) {
   const d = need(ctx, 'cat'); if (!d) return;
   ctx.render(html`<div class="page">${pageHead({ back: BASE + '/descricao', title: 'Como falar com você?', sub: 'Pessoas que entraram no Mão na Roda poderão falar com você pelo WhatsApp.', step: step(8) })}
     <form class="form" data-form="contact" novalidate>
-      ${field({ name: 'name', label: 'Seu nome', value: d.name || state.profile?.name || '', autocomplete: 'name' })}
+      ${field({ name: 'name', label: 'Nome que aparece na vaga', value: d.name || state.profile?.name || '', autocomplete: 'off', placeholder: 'Seu nome, da empresa ou da instituição' })}
+      <p class="note">Esse nome aparece só na vaga. O nome da sua conta não muda.</p>
       ${field({ name: 'phone', label: 'Seu WhatsApp com DDD', type: 'tel', value: maskPhone(state.profile?.phone), placeholder: '(35) 98888-7777', autocomplete: 'tel-national', attrs: 'inputmode="tel"' })}
       ${errBox()}<div class="act">${submit('Ver como ficou →')}</div></form></div>`);
   ctx.forms.contact = async (fd, form) => {
     const name = String(fd.get('name') || '').trim();
     if (!name) return fail(new Error('MNR: Escreva seu nome.'), form);
-    await saveWhatsApp(state.user.id, fd.get('phone'), { name }); await refreshProfile();
+    await saveWhatsApp(state.user.id, fd.get('phone')); await refreshProfile();
     patchDraft(D, { name });
     ctx.nav(BASE + '/revisao');
   };
@@ -172,9 +173,8 @@ export function review(ctx) {
         creator_user_id: uid, title: cur.role, role: cur.role, type: cur.type, category: cur.category, description: cur.description || null,
         description_audio_url: audio, city: cur.city, location: cur.location || null, date: cur.date || null,
         start_time: cur.start || null, end_time: cur.end || null, period_start: isLong(cur.type) && cur.date ? cur.date : null, period_end: cur.dateEnd || null,
-        payment_amount: amt, payment_type: cur.payType,
+        payment_amount: amt, payment_type: cur.payType, contact_name: cur.name || null,
       });
-      if (cur.name && cur.name !== state.profile?.name) await updateMyProfile(uid, { name: cur.name });
       clearDraft(D);
       await refreshProfile();
       ctx.nav(`${BASE}/pronto?id=${row.id}`);

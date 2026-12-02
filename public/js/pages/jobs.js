@@ -1,6 +1,6 @@
 // PROCURAR TRABALHO: oportunidades abertas, filtros e "Tenho interesse".
 import { html, raw } from '../lib/dom.js';
-import { pageHead, loading, empty, oppCard, oppRows, rows, audioPlayer, btn, choose, field, submit, ill, openWhatsApp, badge } from '../ui/components.js';
+import { pageHead, loading, empty, oppCard, oppRows, rows, audioPlayer, btn, choose, field, submit, ill, openWhatsApp, badge, scamNote } from '../ui/components.js';
 import { CATEGORIES, CITIES, OPP_TYPES, TYPE_LABEL } from '../data/catalog.js';
 import { listPublicOpportunities, getPublicOpportunity, getOpportunityContact, getMyOpportunity } from '../services/opportunities.js';
 import { addInterest, getMyInterest } from '../services/interests.js';
@@ -56,7 +56,7 @@ export async function detail(ctx) {
     ${mine ? html`<div class="box"><p><b>Esta é a sua oportunidade.</b></p>${btn({ label: 'Ver pessoas interessadas', href: `/minha-area/oportunidades/${id}` })}</div>` : html`
       <div class="act">${interest ? html`<p class="box"><b>✓ Você já demonstrou interesse.</b> ${badge(interest.status)}</p>` : btn({ label: 'Tenho interesse', act: 'interest' })}
       ${btn({ label: 'Falar pelo WhatsApp', act: 'wa', kind: 'btn-line' })}${btn({ label: 'Denunciar', href: `/denunciar/opportunity/${id}`, kind: 'btn-line' })}</div>
-      ${state.user ? '' : html`<p class="note">Para demonstrar interesse ou falar com a pessoa, você precisa entrar na sua conta.</p>`}`}</div></div>`;
+      ${scamNote()}${state.user ? '' : html`<p class="note">Para demonstrar interesse ou falar com a pessoa, você precisa entrar na sua conta.</p>`}`}</div></div>`;
   const needLogin = () => { ctx.nav('/entrar?next=' + encodeURIComponent(location.pathname)); return true; };
   ctx.actions.interest = async () => {
     if (!state.user) return needLogin();

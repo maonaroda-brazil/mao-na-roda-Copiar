@@ -1,6 +1,6 @@
 import { sb, ok } from './client.js';
 
-const PUB = 'id,name,category,services,description,city,neighborhood,available_cities,all_cities,availability,availability_note,availability_date,photo_url,audio_url,created_at';
+const PUB = 'id,name,category,services,description,city,neighborhood,available_cities,all_cities,availability,availability_note,availability_date,photo_url,audio_url,created_at,recommendation_count,reputation';
 
 // Lista pública (view public_workers): sem telefone, só quem está disponível e autorizou contato.
 export async function listPublicWorkers({ category, service, city, availability } = {}) {
@@ -20,3 +20,6 @@ export async function setWorkerStatus(id, status) { await updateWorker(id, { sta
 export async function deleteWorker(id) { ok(await sb.from('workers').delete().eq('id', id)); }
 // Telefone: só pela função segura do banco (exige login e autorização do trabalhador).
 export async function getWorkerContact(workerId) { return ok(await sb.rpc('get_worker_contact', { p_worker_id: workerId })); }
+// Indicações: tudo validado e contado pelo banco.
+export async function recommendWorker(workerId) { return ok(await sb.rpc('recommend_worker', { p_worker_id: workerId })); }
+export async function recommendationState(workerId) { return ok(await sb.rpc('recommendation_state', { p_worker_id: workerId })); }
