@@ -7,7 +7,7 @@ export async function listPublicOpportunities({ type, category, city, from, minV
   if (type) q = q.eq('type', type);
   if (category) q = q.eq('category', category);
   if (city) q = q.eq('city', city);
-  if (from) q = q.gte('date', from);
+  if (from) q = q.or(`date.gte.${from},date.is.null`);
   if (minValue != null && minValue !== '') q = q.gte('payment_amount', minValue);
   return ok(await q.order('created_at', { ascending: false }).limit(60));
 }

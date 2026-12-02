@@ -123,7 +123,7 @@ try:
         pb.locator('.cat').first.click(); settle(pb)
         pb.locator('input[name=role]').first.check(); sub(pb)
         pb.check('input[name=city][value=Muzambinho]'); pb.fill('#f-location', 'Centro'); sub(pb)
-        d = (datetime.date.today() + datetime.timedelta(days=5)).isoformat(); pb.fill('#f-date', d); sub(pb)
+        d = (datetime.date.today() + datetime.timedelta(days=5)).isoformat(); pb.check('input[name=when][value=data]'); pb.fill('#f-date', d); sub(pb)
         pb.locator('input[name=payType]').first.check(); pb.fill('#f-amount', '150'); sub(pb)
         pb.fill('#f-description', 'Preciso de ajuda por um dia.'); sub(pb)
         pb.fill('#f-name', 'João Souza'); pb.fill('#f-phone', PH_B); sub(pb)
@@ -327,6 +327,28 @@ try:
         go(p2, '/nova-senha'); p2.fill('#f-pw1', 'OutraSenha789'); p2.fill('#f-pw2', 'OutraSenha789'); sub(p2); settle(p2, 600); assert path(p2) == '/minha-area'
         p3 = page_of(new_ctx(b), 'entra-nova'); signin(p3, 'maria@exemplo.com', 'OutraSenha789')
         go(pr, '/nova-senha'); pr.fill('#f-pw1', 'XxXxXxXx1'); pr.fill('#f-pw2', 'XxXxXxXx1'); sub(pr); settle(pr, 400); assert 'venceu' in pr.inner_text('main')   # sem link válido não troca
+    @T(26, 'Contratante: "De imediato" no lugar da data e "A combinar" escrito no valor (teclado de letras)')
+    def _():
+        pm = page_of(new_ctx(b), 'imediato'); signin(pm, 'joao@exemplo.com')
+        go(pm, '/quero-contratar/publicar'); pm.locator('[data-act=pick-type][data-value=diaria]').click(); settle(pm)
+        pm.locator('.cat').first.click(); settle(pm)
+        pm.locator('input[name=role]').first.check(); sub(pm)
+        pm.check('input[name=city][value=Muzambinho]'); sub(pm)
+        assert path(pm) == '/quero-contratar/publicar/quando', path(pm)
+        sub(pm); assert 'De imediato' in pm.inner_text('main') and path(pm).endswith('/quando')   # sem escolher nada, não avança
+        pm.check('input[name=when][value=imediato]'); assert not pm.locator('#f-date').is_visible(); sub(pm)
+        assert path(pm) == '/quero-contratar/publicar/valor', path(pm)
+        assert pm.get_attribute('#f-amount', 'inputmode') == 'text'
+        pm.fill('#f-amount', 'A combinar'); sub(pm)
+        pm.fill('#f-description', 'Preciso agora.'); sub(pm)
+        pm.fill('#f-name', 'João Souza'); pm.fill('#f-phone', PH_B); sub(pm)
+        assert 'De imediato' in pm.inner_text('main') and 'A combinar' in pm.inner_text('main')
+        pm.get_by_role('button', name='Publicar oportunidade').click(); settle(pm, 900)
+        assert path(pm) == '/quero-contratar/publicar/pronto', path(pm)
+        o = [x for x in mock('dump')['t']['opportunities'] if x['id'] != S['O']][-1]
+        assert o['date'] is None and o['period_start'] is None and o['payment_type'] == 'a_combinar' and o['payment_amount'] is None, o
+        pj = page_of(new_ctx(b), 'visitante-imediato'); go(pj, '/oportunidades'); settle(pj, 500)
+        assert 'De imediato' in pj.inner_text('main'), 'a lista deve mostrar De imediato'
     b.close()
 finally:
     srv.terminate()

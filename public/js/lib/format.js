@@ -35,7 +35,7 @@ export function fmtDate(iso) {
 export const fmtTime = (t) => (t ? String(t).slice(0, 5) : '');
 export function fmtPeriod(o) {
   const a = o.date || o.period_start, b = o.period_end;
-  return a ? fmtDate(a) + (b && b !== a ? ' a ' + fmtDate(b) : '') : 'A combinar';
+  return a ? fmtDate(a) + (b && b !== a ? ' a ' + fmtDate(b) : '') : 'De imediato';
 }
 export function parseMoney(s) {
   let t = String(s || '').replace(/[^\d,.-]/g, '');

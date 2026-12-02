@@ -83,17 +83,20 @@ export function when(ctx) {
   const long = isLong(d.type);
   ctx.render(html`<div class="page">${pageHead({ back: BASE + '/local', title: 'Quando?', step: step(5) })}
     <form class="form" data-form="when" novalidate>
-      ${field({ name: 'date', label: long ? 'Começa em' : 'Data', type: 'date', value: d.date || '', attrs: `min="${todayISO()}"` })}
-      ${long ? field({ name: 'dateEnd', label: 'Termina em (se souber)', type: 'date', value: d.dateEnd || '', attrs: `min="${todayISO()}"` }) : ''}
+      ${radios({ name: 'when', legend: 'Para quando?', options: [['data', 'Escolher uma data'], ['imediato', 'De imediato']], value: d.when || (d.date ? 'data' : '') })}
+      <div data-only-if="when=data">${field({ name: 'date', label: long ? 'Começa em' : 'Data', type: 'date', value: d.date || '', attrs: `min="${todayISO()}"` })}
+      ${long ? field({ name: 'dateEnd', label: 'Termina em (se souber)', type: 'date', value: d.dateEnd || '', attrs: `min="${todayISO()}"` }) : ''}</div>
       ${field({ name: 'start', label: 'Horário de início (se quiser)', type: 'time', value: d.start || '' })}
       ${field({ name: 'end', label: 'Horário de saída (se quiser)', type: 'time', value: d.end || '' })}
       ${errBox()}<div class="act">${submit()}</div></form></div>`);
   ctx.forms.when = (fd, form) => {
-    const date = fd.get('date'), end = fd.get('dateEnd') || '';
-    if (!date) return fail(new Error('MNR: Escolha a data.'), form);
-    if (date < todayISO()) return fail(new Error('MNR: A data não pode ser no passado.'), form);
+    const w = fd.get('when'), now = w === 'imediato';
+    const date = now ? '' : (fd.get('date') || ''), end = now ? '' : (fd.get('dateEnd') || '');
+    if (!w) return fail(new Error('MNR: Escolha uma data ou "De imediato".'), form);
+    if (!now && !date) return fail(new Error('MNR: Escolha a data.'), form);
+    if (!now && date < todayISO()) return fail(new Error('MNR: A data não pode ser no passado.'), form);
     if (end && end < date) return fail(new Error('MNR: A data final não pode ser antes da inicial.'), form);
-    patchDraft(D, { date, dateEnd: long ? end : '', start: fd.get('start') || '', end: fd.get('end') || '' });
+    patchDraft(D, { when: w, date, dateEnd: long ? end : '', start: fd.get('start') || '', end: fd.get('end') || '' });
     ctx.nav(BASE + '/valor');
   };
 }
@@ -103,10 +106,11 @@ export function pay(ctx) {
   ctx.render(html`<div class="page">${pageHead({ back: BASE + '/quando', title: 'Quanto vai pagar?', sub: 'Se preferir, escolha "A combinar".', step: step(6) })}
     <form class="form" data-form="pay" novalidate>
       ${radios({ name: 'payType', legend: 'Forma de pagamento', options: PAY_TYPES, value: d.payType || '' })}
-      ${field({ name: 'amount', label: 'Valor em reais (se quiser informar)', value: d.amount || '', placeholder: 'Ex.: 150', attrs: 'inputmode="decimal"' })}
+      ${field({ name: 'amount', label: 'Valor em reais (ou escreva "A combinar")', value: d.amount || '', placeholder: 'Ex.: 150 ou A combinar', attrs: 'inputmode="text" autocomplete="off"' })}
       ${errBox()}<div class="act">${submit()}</div></form></div>`);
   ctx.forms.pay = (fd, form) => {
-    const pt = fd.get('payType'), raw = String(fd.get('amount') || '').trim();
+    let pt = fd.get('payType'), raw = String(fd.get('amount') || '').trim();
+    if (/combinar/i.test(raw)) { pt = 'a_combinar'; raw = ''; }
     if (!pt) return fail(new Error('MNR: Escolha a forma de pagamento.'), form);
     if (pt !== 'a_combinar' && !raw) return fail(new Error('MNR: Digite o valor ou escolha "A combinar".'), form);
     const n = raw ? parseMoney(raw) : null;
@@ -150,11 +154,11 @@ export function contact(ctx) {
 // Passo 9: revisar e publicar
 export function review(ctx) {
   const d = need(ctx, 'cat'); if (!d) return;
-  if (!d.role || !d.city || !d.date || !d.payType || !d.name) return ctx.nav(BASE + '/quem', { replace: true });
+  if (!d.role || !d.city || !(d.date || d.when === 'imediato') || !d.payType || !d.name) return ctx.nav(BASE + '/quem', { replace: true });
   const amount = d.amount ? parseMoney(d.amount) : null;
   ctx.render(html`<div class="page">${pageHead({ back: BASE + '/contato', title: 'Confira sua oportunidade', sub: 'Assim as pessoas vão ver.', step: step(9) })}
     <div class="form"><div class="box">${rows([['Trabalho', d.role], ['Tipo', TYPE_LABEL[d.type]], ['Área', d.category], ['Local', d.city + (d.location ? ' — ' + d.location : '')],
-      ['Data', fmtDate(d.date) + (d.dateEnd ? ' a ' + fmtDate(d.dateEnd) : '')], ['Horário', d.start ? fmtTime(d.start) + (d.end ? ' às ' + fmtTime(d.end) : '') : ''],
+      ['Data', d.date ? fmtDate(d.date) + (d.dateEnd ? ' a ' + fmtDate(d.dateEnd) : '') : 'De imediato'], ['Horário', d.start ? fmtTime(d.start) + (d.end ? ' às ' + fmtTime(d.end) : '') : ''],
       ['Valor', fmtMoney(amount, d.payType)], ['Descrição', d.description], ['Contato', d.name + ' — ' + maskPhone(state.profile?.phone)]])}
       ${files.jobAudio ? html`<audio controls src="${URL.createObjectURL(files.jobAudio)}"></audio>` : ''}</div>
     ${errBox()}<div class="act">${btn({ label: 'Publicar oportunidade', act: 'publish' })}${btn({ label: 'Voltar e corrigir', href: BASE + '/quem', kind: 'btn-line' })}</div></div></div>`);
@@ -166,8 +170,8 @@ export function review(ctx) {
       const amt = cur.amount && cur.payType !== 'a_combinar' ? parseMoney(cur.amount) : null;
       const row = await createOpportunity({
         creator_user_id: uid, title: cur.role, role: cur.role, type: cur.type, category: cur.category, description: cur.description || null,
-        description_audio_url: audio, city: cur.city, location: cur.location || null, date: cur.date,
-        start_time: cur.start || null, end_time: cur.end || null, period_start: isLong(cur.type) ? cur.date : null, period_end: cur.dateEnd || null,
+        description_audio_url: audio, city: cur.city, location: cur.location || null, date: cur.date || null,
+        start_time: cur.start || null, end_time: cur.end || null, period_start: isLong(cur.type) && cur.date ? cur.date : null, period_end: cur.dateEnd || null,
         payment_amount: amt, payment_type: cur.payType,
       });
       if (cur.name && cur.name !== state.profile?.name) await updateMyProfile(uid, { name: cur.name });
